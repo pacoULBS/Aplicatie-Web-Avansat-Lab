@@ -1,12 +1,13 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { PersonListComponent } from './person-list/person-list.component';
+import { RouterOutlet } from '@angular/router';
+import {PersonListComponent} from './person-list/person-list.component';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [CommonModule, PersonListComponent],
+  imports: [RouterOutlet, PersonListComponent],
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss']
+  styleUrl: './app.component.scss'
 })
-export class AppComponent {}
+export class AppComponent {
+  title = 'webapp';
+}

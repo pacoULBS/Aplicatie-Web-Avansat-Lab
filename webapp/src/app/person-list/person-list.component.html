@@ -1,41 +1,178 @@
-<div class="person-list-wrapper">
-  <h2>Persoane (mock)</h2>
-
-  <div class="controls">
-    <input [(ngModel)]="search" placeholder="Caută după nume, email sau telefon" />
-  </div>
-
-  <div class="list">
-    <ul>
-      <ng-container *ngIf="persons$ | async as persons">
-        <li *ngFor="let p of filtered(persons); trackBy: trackById" (click)="select(p)" [class.selected]="selected?.id === p.id">
-          <div class="name">{{ p.firstName }} {{ p.lastName }}</div>
-          <div class="meta">{{ p.email }} <span *ngIf="p.phone">· {{ p.phone }}</span></div>
-          <button type="button" class="btn-delete" (click)="delete(p.id); $event.stopPropagation()">Șterge</button>
-        </li>
-        <li *ngIf="filtered(persons).length === 0">Niciun rezultat</li>
-      </ng-container>
-    </ul>
-  </div>
-
-  <div class="editor" *ngIf="selected">
-    <h3>Detalii</h3>
-    <div><label>First name: <input [(ngModel)]="selected.firstName" /></label></div>
-    <div><label>Last name: <input [(ngModel)]="selected.lastName" /></label></div>
-    <div><label>Email: <input [(ngModel)]="selected.email" /></label></div>
-    <div><label>Phone: <input [(ngModel)]="selected.phone" /></label></div>
-    <div class="editor-actions">
-      <button (click)="saveSelected({ firstName: selected.firstName, lastName: selected.lastName, email: selected.email, phone: selected.phone })">Salvează</button>
-      <button (click)="clearSelection()">Închide</button>
+<div class="person-list-root">
+  <div class="topbar">
+    <div class="title">Gestiune persoane</div>
+    <div class="searchwrap">
+      <input class="search" type="text" placeholder="Caută nume, serie, nr..." [(ngModel)]="searchTerm" />
+      <button class="btn primary" (click)="openAdd()">＋ Adaugă</button>
     </div>
   </div>
 
-  <div class="add-form">
-    <h3>Adaugă persoană</h3>
-    <input [(ngModel)]="newFirst" placeholder="First name" />
-    <input [(ngModel)]="newLast" placeholder="Last name" />
-    <input [(ngModel)]="newEmail" placeholder="Email (opțional)" />
-    <input [(ngModel)]="newPhone" placeholder="Phone (opțional)" />
-    <button (click)="add()">Adaugă</button>
+  <div class="content">
+    <aside class="left">
+      <ul class="people">
+        <li *ngFor="let p of filteredPersons" (click)="selectPerson(p)" [class.selected]="selectedPerson?.id === p.id">
+          <div class="left-row">
+            <div class="avatar" [style.background]=" 'linear-gradient(135deg,#' + (p.id%8+1) + 'a, #fff)' ">
+              <img *ngIf="p.photo" [src]="p.photo" alt="avatar" />
+              <span *ngIf="!p.photo">{{ initials(p) }}</span>
+            </div>
+            <div class="meta">
+              <div class="name">{{p.firstName}} {{p.lastName}}</div>
+              <div class="sub">{{p.idSeries}} {{p.idNumber}}</div>
+            </div>
+          </div>
+
+          <div class="right-row">
+            <div [ngClass]="badgeClass(p)">{{ isExpired(p) ? 'Expirat' : (daysUntilExpiry(p) !== null ? daysUntilExpiry(p) + ' zile' : '-') }}</div>
+            <div class="actions">
+              <button class="btn" (click)="openEdit(p); $event.stopPropagation()">✎</button>
+              <button class="btn danger" (click)="confirmDelete(p); $event.stopPropagation()">🗑</button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </aside>
+
+    <section class="right" *ngIf="selectedPerson; else noSelection">
+      <div class="card">
+        <div class="card-header">
+          <div class="h-left">
+            <div class="avatar-lg">
+              <img *ngIf="selectedPerson.photo" [src]="selectedPerson.photo" alt="foto" />
+              <div *ngIf="!selectedPerson.photo" class="initials">{{ initials(selectedPerson) }}</div>
+            </div>
+            <div>
+              <h3>{{selectedPerson.firstName}} {{selectedPerson.lastName}}</h3>
+              <div class="sub muted">{{selectedPerson.address || 'Adresă necunoscută'}}</div>
+            </div>
+          </div>
+          <div class="h-right">
+            <div class="sub">Seria / Nr:</div>
+            <div class="mono">{{selectedPerson.idSeries}} {{selectedPerson.idNumber}}</div>
+            <div class="exp-row" [class.expired]="isExpired(selectedPerson)">
+              <div class="sub">Expirare</div>
+              <div class="mono">{{ fmtDate(selectedPerson.expiryDate) }}</div>
+              <div class="muted small" *ngIf="!isExpired(selectedPerson)">({{ daysUntilExpiry(selectedPerson) }} zile)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="row"><strong>Data nașterii:</strong> {{ fmtDate(selectedPerson.birthDate) }}</div>
+          <div class="row"><strong>Adresă:</strong> {{ selectedPerson.address || '-' }}</div>
+        </div>
+
+        <div class="card-footer">
+          <button class="btn" (click)="copyPerson(selectedPerson)">Copiază date</button>
+          <label class="btn subtle upload">
+            Încarcă poză
+            <input type="file" accept="image/*" (change)="onPhotoSelected($event)" (click)="$event.stopPropagation()" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <ng-template #noSelection>
+      <section class="right empty">
+        <div class="empty-card">
+          Selectează o persoană pentru detalii
+        </div>
+      </section>
+    </ng-template>
   </div>
+
+  <ng-template #modalTpl>
+    <div class="pl-portal modal">
+      <div class="modal-backdrop" (click)="closeDialog()"></div>
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-top">
+          <h3>{{ editingPersonId == null ? 'Adaugă persoană' : 'Editează persoană' }}</h3>
+          <button class="close" (click)="closeDialog()">✕</button>
+        </div>
+
+        <form [formGroup]="personForm" (ngSubmit)="savePerson()">
+          <div class="form-grid">
+            <label>
+              Prenume
+              <input formControlName="firstName" />
+            </label>
+            <label>
+              Nume
+              <input formControlName="lastName" />
+            </label>
+
+            <label>
+              Seria
+              <input formControlName="idSeries" />
+            </label>
+            <label>
+              Nr / CNP
+              <input formControlName="idNumber" />
+            </label>
+
+            <label>
+              Data nașterii
+              <input type="date" formControlName="birthDate" />
+            </label>
+            <label>
+              Data expirare
+              <input type="date" formControlName="expiryDate" />
+            </label>
+
+            <label class="full">
+              Adresa
+              <input formControlName="address" />
+            </label>
+
+            <div class="photo-preview full">
+              <div *ngIf="personForm.get('photo')?.value; else noPhotoInForm" class="photo-wrap">
+                <img [src]="personForm.get('photo')?.value" alt="preview" />
+                <button type="button" class="btn small danger" (click)="removePhotoFromForm()">Șterge poză</button>
+              </div>
+              <ng-template #noPhotoInForm>
+                <div class="photo-empty">Nicio poză selectată</div>
+              </ng-template>
+              <label class="btn subtle upload-inline">
+                Încărcă imagine
+                <input type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="errors" *ngIf="personForm.invalid && (personForm.touched || personForm.dirty)">
+            <div *ngIf="personForm.get('firstName')?.hasError('required')">Prenumele este obligatoriu.</div>
+            <div *ngIf="personForm.get('lastName')?.hasError('required')">Numele este obligatoriu.</div>
+            <div *ngIf="personForm.get('idNumber')?.hasError('required')">Nr/CNP este obligatoriu.</div>
+            <div *ngIf="personForm.get('idNumber')?.hasError('pattern')">Nr/CNP invalid.</div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn primary" type="submit">{{ editingPersonId == null ? 'Adaugă' : 'Salvează' }}</button>
+            <button class="btn" type="button" (click)="closeDialog()">Anulează</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #deleteTpl>
+    <div class="pl-portal modal">
+      <div class="modal-backdrop" (click)="closeDelete()"></div>
+      <div class="modal-content small" (click)="$event.stopPropagation()">
+        <div class="modal-top">
+          <h4>Ștergere</h4>
+          <button class="close" (click)="closeDelete()">✕</button>
+        </div>
+        <div class="confirm">
+          <p>Sigur dorești ștergerea lui <strong>{{ personToDelete?.firstName }} {{ personToDelete?.lastName }}</strong>?</p>
+          <div class="modal-actions">
+            <button class="btn danger" (click)="doDelete()">Șterge</button>
+            <button class="btn" (click)="closeDelete()">Anulează</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="toast" *ngIf="copyMsg">{{ copyMsg }}</div>
 </div>
