@@ -1,110 +1,73 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Person } from '../models/person.model';
-import { PersonService } from '../services/person.service';
-import { PersonFormComponent } from '../person-form/person-form.component';
+import { Observable } from 'rxjs';
+import { MockPersonService } from '../services/mock-person.service';
+import { Person } from '../mocks/mock-persons';
 
 @Component({
   selector: 'app-person-list',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    PersonFormComponent
-  ],
+  imports: [CommonModule, FormsModule],
   templateUrl: './person-list.component.html',
   styleUrls: ['./person-list.component.scss']
 })
-export class PersonListComponent implements OnInit {
-  persons: Person[] = [];
-  filtered: Person[] = [];
+export class PersonListComponent {
+  persons$: Observable<Person[]>;
+  search = '';
   selected?: Person;
-  searchText = '';
 
-  showForm = false;
-  editing?: Person;
+  newFirst = '';
+  newLast = '';
+  newEmail = '';
+  newPhone = '';
 
-  constructor(private svc: PersonService) {}
-
-  ngOnInit() {
-    this.load();
+  constructor(private personService: MockPersonService) {
+    this.persons$ = this.personService.getPersons();
   }
 
-  load() {
-    this.persons = this.svc.list();
-    this.applyFilter();
+  trackById(index: number, person: Person) {
+    return person.id;
   }
 
-  applyFilter() {
-    const q = this.searchText.trim().toLowerCase();
-    if (!q) this.filtered = [...this.persons];
-    else {
-      this.filtered = this.persons.filter(p =>
-        `${p.firstName} ${p.lastName}`.toLowerCase().includes(q) ||
-        (p.nationalId || '').toLowerCase().includes(q)
-      );
-    }
+  select(person: Person) {
+    this.selected = person;
   }
 
-  select(p: Person) {
-    this.selected = p;
+  clearSelection() {
+    this.selected = undefined;
   }
 
-  openCreate() {
-    this.editing = undefined;
-    this.showForm = true;
+  add() {
+    if (!this.newFirst.trim() || !this.newLast.trim()) return;
+    this.personService.addPerson({
+      firstName: this.newFirst.trim(),
+      lastName: this.newLast.trim(),
+      email: this.newEmail.trim() || undefined,
+      phone: this.newPhone.trim() || undefined
+    });
+    this.newFirst = this.newLast = this.newEmail = this.newPhone = '';
   }
 
-  openEdit(p: Person) {
-    this.editing = { ...p };
-    this.showForm = true;
+  delete(id: number) {
+    this.personService.deletePerson(id);
+    if (this.selected?.id === id) this.selected = undefined;
   }
 
-  onFormClose(refresh: boolean) {
-    this.showForm = false;
-    this.editing = undefined;
-    if (refresh) this.load();
+  filtered(persons: Person[]) {
+    const q = this.search.trim().toLowerCase();
+    if (!q) return persons;
+    return persons.filter(p =>
+      `${p.firstName} ${p.lastName}`.toLowerCase().includes(q) ||
+      (p.email || '').toLowerCase().includes(q) ||
+      (p.phone || '').toLowerCase().includes(q)
+    );
   }
 
-  delete(p: Person) {
-    const ok = confirm(`Ștergi persoana ${p.firstName} ${p.lastName}?`);
-    if (!ok) return;
-    const res = this.svc.delete(p.id!);
-    if (res) {
-      alert('Persoană ștearsă');
-      if (this.selected?.id === p.id) this.selected = undefined;
-      this.load();
-    } else {
-      alert('Eroare la ștergere');
-    }
-  }
-
-  copyToClipboard(p: Person) {
-    const text = `${p.firstName} ${p.lastName}, ID ${p.nationalId}, născut(ă) la ${p.birthDate}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(() => alert('Copiat în clipboard'));
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      alert('Copiat în clipboard');
-    }
-  }
-
-  isExpiringSoon(p: Person): boolean {
-    if (!p.expiryDate) return false;
-    const now = new Date();
-    const exp = new Date(p.expiryDate);
-    const days = (exp.getTime() - now.getTime()) / (1000*60*60*24);
-    return days <= 30 && days >= 0;
-  }
-
-  isExpired(p: Person): boolean {
-    if (!p.expiryDate) return false;
-    return new Date(p.expiryDate) < new Date();
+  saveSelected(changes: Partial<Person>) {
+    if (!this.selected) return;
+    this.personService.updatePerson(this.selected.id, changes);
+    // refresh local selected reference
+    this.selected = this.personService.getPersonById(this.selected.id);
   }
 }

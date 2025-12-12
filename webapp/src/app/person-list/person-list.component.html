@@ -1,51 +1,41 @@
-<div class="card">
-  <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-    <input placeholder="Caută nume, CNP, seria" [(ngModel)]="searchText" (input)="applyFilter()" style="flex:1; padding:8px; border-radius:4px; border:1px solid #ddd;">
-    <button class="button" (click)="openCreate()">Adaugă</button>
+<div class="person-list-wrapper">
+  <h2>Persoane (mock)</h2>
+
+  <div class="controls">
+    <input [(ngModel)]="search" placeholder="Caută după nume, email sau telefon" />
   </div>
 
-  <div class="grid">
-    <div style="flex:1 1 60%;">
-      <div *ngFor="let p of filtered" (click)="select(p)" [style.borderLeft]="selected?.id===p.id ? '4px solid var(--primary)' : '4px solid transparent'" style="padding:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;">
-        <div>
-          <div style="font-weight:600;">{{p.firstName}} {{p.lastName}}</div>
-          <div class="small">{{p.nationalId}} • {{p.birthDate}}</div>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button title="Editează" (click)="openEdit(p); $event.stopPropagation()">✏️</button>
-          <button title="Șterge" (click)="delete(p); $event.stopPropagation()">🗑️</button>
-          <button title="Copiază" (click)="copyToClipboard(p); $event.stopPropagation()">📋</button>
-        </div>
-      </div>
-    </div>
-
-    <div style="flex:0 0 340px;">
-      <ng-container *ngIf="selected as sel">
-        <div class="card">
-          <h3 style="margin-top:0;">Detalii</h3>
-          <img *ngIf="sel.photoUrl" [src]="sel.photoUrl" alt="poză" style="width:100%; max-height:180px; object-fit:contain; margin-bottom:8px;">
-          <p><strong>Nume:</strong> {{sel.firstName}} {{sel.lastName}}</p>
-          <p><strong>ID:</strong> {{sel.nationalId}}</p>
-          <p><strong>Data nașterii:</strong> {{sel.birthDate}}</p>
-          <p><strong>Emis:</strong> {{sel.issueDate}}</p>
-          <p><strong>Expiră:</strong> {{sel.expiryDate}}
-            <span *ngIf="isExpired(sel)" class="badge expired">Expirat</span>
-            <span *ngIf="!isExpired(sel) && isExpiringSoon(sel)" class="badge warning">Expiră curând</span>
-          </p>
-          <p><strong>Adresă:</strong> {{sel.address}}</p>
-        </div>
+  <div class="list">
+    <ul>
+      <ng-container *ngIf="persons$ | async as persons">
+        <li *ngFor="let p of filtered(persons); trackBy: trackById" (click)="select(p)" [class.selected]="selected?.id === p.id">
+          <div class="name">{{ p.firstName }} {{ p.lastName }}</div>
+          <div class="meta">{{ p.email }} <span *ngIf="p.phone">· {{ p.phone }}</span></div>
+          <button type="button" class="btn-delete" (click)="delete(p.id); $event.stopPropagation()">Șterge</button>
+        </li>
+        <li *ngIf="filtered(persons).length === 0">Niciun rezultat</li>
       </ng-container>
+    </ul>
+  </div>
 
-      <div *ngIf="!selected" class="card">
-        <p>Selectează o persoană pentru detalii</p>
-      </div>
+  <div class="editor" *ngIf="selected">
+    <h3>Detalii</h3>
+    <div><label>First name: <input [(ngModel)]="selected.firstName" /></label></div>
+    <div><label>Last name: <input [(ngModel)]="selected.lastName" /></label></div>
+    <div><label>Email: <input [(ngModel)]="selected.email" /></label></div>
+    <div><label>Phone: <input [(ngModel)]="selected.phone" /></label></div>
+    <div class="editor-actions">
+      <button (click)="saveSelected({ firstName: selected.firstName, lastName: selected.lastName, email: selected.email, phone: selected.phone })">Salvează</button>
+      <button (click)="clearSelection()">Închide</button>
     </div>
   </div>
-</div>
 
-<!-- modal form -->
-<div *ngIf="showForm" class="modal-backdrop">
-  <div class="modal">
-    <app-person-form [person]="editing" (close)="onFormClose($event)"></app-person-form>
+  <div class="add-form">
+    <h3>Adaugă persoană</h3>
+    <input [(ngModel)]="newFirst" placeholder="First name" />
+    <input [(ngModel)]="newLast" placeholder="Last name" />
+    <input [(ngModel)]="newEmail" placeholder="Email (opțional)" />
+    <input [(ngModel)]="newPhone" placeholder="Phone (opțional)" />
+    <button (click)="add()">Adaugă</button>
   </div>
 </div>

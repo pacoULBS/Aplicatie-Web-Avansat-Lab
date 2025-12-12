@@ -1,0 +1,53 @@
+.person-list-wrapper {
+  max-width: 880px;
+  margin: 20px auto;
+  padding: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+
+  h2 { margin: 0 0 12px 0; }
+  .controls { margin-bottom: 8px; }
+  input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+
+  .list {
+    margin: 12px 0;
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background-color .12s;
+      .name { font-weight: 600; }
+      .meta { color: #666; font-size: 0.9rem; }
+      .btn-delete {
+        background: transparent;
+        border: none;
+        color: #b00;
+        cursor: pointer;
+        padding: 6px;
+      }
+      &:hover { background: #fafafa; }
+      &.selected { background: #f0f8ff; border-color: #cfe8ff; }
+    }
+  }
+
+  .editor {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    background: #fff;
+    input { width: 100%; margin: 6px 0; }
+    .editor-actions { margin-top: 8px; button { margin-right: 8px; } }
+  }
+
+  .add-form {
+    margin-top: 14px;
+    input { display: block; margin: 6px 0; }
+    button { margin-top: 8px; }
+  }
+}
