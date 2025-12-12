@@ -1,14 +1,17 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Person } from '../models/person.model';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import { PersonService } from '../services/person.service';
 
 @Component({
   selector: 'app-person-form',
-  templateUrl: './person-form.component.html',
+  standalone: true,
   imports: [
+    CommonModule,
     ReactiveFormsModule
   ],
+  templateUrl: './person-form.component.html',
   styleUrls: ['./person-form.component.scss']
 })
 export class PersonFormComponent implements OnInit {
@@ -45,7 +48,7 @@ export class PersonFormComponent implements OnInit {
       } else {
         const errs = this.form.get('expiryDate')!.errors;
         if (errs) {
-          delete errs['beforeIssue'];
+          delete (errs as any)['beforeIssue'];
           if (Object.keys(errs).length === 0) this.form.get('expiryDate')!.setErrors(null);
         }
       }
@@ -94,7 +97,6 @@ export class PersonFormComponent implements OnInit {
     try {
       await this.svc.uploadPhoto(this.person.id!, file);
       alert('Poză încărcată');
-      // update local form/person - reload from service
       const updated = this.svc.get(this.person.id!);
       if (updated) {
         this.person = updated;

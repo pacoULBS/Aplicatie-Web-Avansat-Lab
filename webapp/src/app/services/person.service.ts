@@ -53,6 +53,7 @@ export class PersonService {
     localStorage.setItem(this.storageKey, JSON.stringify(list));
   }
 
+  // Sync API used by the components (keeps frontend simple for the lab)
   list(filter?: string): Person[] {
     const all = this.readAll();
     if (!filter) return all;
@@ -94,6 +95,7 @@ export class PersonService {
     return true;
   }
 
+  // Upload foto: stochează local ca data URL
   async uploadPhoto(id: number, file: File): Promise<string> {
     const reader = new FileReader();
     return new Promise<string>((res, rej) => {

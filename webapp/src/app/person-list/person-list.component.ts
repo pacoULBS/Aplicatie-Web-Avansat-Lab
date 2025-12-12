@@ -1,16 +1,19 @@
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Person } from '../models/person.model';
 import { PersonService } from '../services/person.service';
-import {FormsModule} from '@angular/forms';
-import {PersonFormComponent} from '../person-form/person-form.component';
+import { PersonFormComponent } from '../person-form/person-form.component';
 
 @Component({
   selector: 'app-person-list',
-  templateUrl: './person-list.component.html',
+  standalone: true,
   imports: [
+    CommonModule,
     FormsModule,
     PersonFormComponent
   ],
+  templateUrl: './person-list.component.html',
   styleUrls: ['./person-list.component.scss']
 })
 export class PersonListComponent implements OnInit {

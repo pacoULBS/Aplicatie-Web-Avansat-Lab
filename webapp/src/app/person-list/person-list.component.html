@@ -20,19 +20,22 @@
     </div>
 
     <div style="flex:0 0 340px;">
-      <div *ngIf="selected" class="card">
-        <h3 style="margin-top:0;">Detalii</h3>
-        <img *ngIf="selected.photoUrl" [src]="selected.photoUrl" alt="poză" style="width:100%; max-height:180px; object-fit:contain; margin-bottom:8px;">
-        <p><strong>Nume:</strong> {{selected.firstName}} {{selected.lastName}}</p>
-        <p><strong>ID:</strong> {{selected.nationalId}}</p>
-        <p><strong>Data nașterii:</strong> {{selected.birthDate}}</p>
-        <p><strong>Emis:</strong> {{selected.issueDate}}</p>
-        <p><strong>Expiră:</strong> {{selected.expiryDate}}
-          <span *ngIf="isExpired(selected)" class="badge expired">Expirat</span>
-          <span *ngIf="!isExpired(selected) && isExpiringSoon(selected)" class="badge warning">Expiră curând</span>
-        </p>
-        <p><strong>Adresă:</strong> {{selected.address}}</p>
-      </div>
+      <ng-container *ngIf="selected as sel">
+        <div class="card">
+          <h3 style="margin-top:0;">Detalii</h3>
+          <img *ngIf="sel.photoUrl" [src]="sel.photoUrl" alt="poză" style="width:100%; max-height:180px; object-fit:contain; margin-bottom:8px;">
+          <p><strong>Nume:</strong> {{sel.firstName}} {{sel.lastName}}</p>
+          <p><strong>ID:</strong> {{sel.nationalId}}</p>
+          <p><strong>Data nașterii:</strong> {{sel.birthDate}}</p>
+          <p><strong>Emis:</strong> {{sel.issueDate}}</p>
+          <p><strong>Expiră:</strong> {{sel.expiryDate}}
+            <span *ngIf="isExpired(sel)" class="badge expired">Expirat</span>
+            <span *ngIf="!isExpired(sel) && isExpiringSoon(sel)" class="badge warning">Expiră curând</span>
+          </p>
+          <p><strong>Adresă:</strong> {{sel.address}}</p>
+        </div>
+      </ng-container>
+
       <div *ngIf="!selected" class="card">
         <p>Selectează o persoană pentru detalii</p>
       </div>
