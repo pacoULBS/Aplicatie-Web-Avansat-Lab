@@ -1,0 +1,68 @@
+<h3 style="margin-top:0;">{{ person ? 'Editează persoană' : 'Adaugă persoană' }}</h3>
+
+<div [formGroup]="form" class="form-grid">
+  <div>
+    <label>Prenume</label>
+    <input formControlName="firstName" />
+    <div *ngIf="form.get('firstName')?.invalid && form.get('firstName')?.touched" class="small">Prenumele este obligatoriu</div>
+  </div>
+
+  <div>
+    <label>Nume</label>
+    <input formControlName="lastName" />
+    <div *ngIf="form.get('lastName')?.invalid && form.get('lastName')?.touched" class="small">Numele este obligatoriu</div>
+  </div>
+
+  <div>
+    <label>Nr. act / ID</label>
+    <input formControlName="nationalId" />
+  </div>
+
+  <div>
+    <label>Data nașterii</label>
+    <input type="date" formControlName="birthDate" />
+  </div>
+
+  <div>
+    <label>Data eliberării</label>
+    <input type="date" formControlName="issueDate" />
+  </div>
+
+  <div>
+    <label>Data expirării</label>
+    <input type="date" formControlName="expiryDate" />
+    <div *ngIf="form.get('expiryDate')?.hasError('beforeIssue')" class="small">Data expirării trebuie după data eliberării</div>
+  </div>
+
+  <div class="full">
+    <label>Adresă</label>
+    <input formControlName="address" />
+  </div>
+
+  <div>
+    <label>Naționalitate</label>
+    <input formControlName="nationality" />
+  </div>
+
+  <div>
+    <label>Sex</label>
+    <select formControlName="gender">
+      <option value="">---</option>
+      <option value="M">M</option>
+      <option value="F">F</option>
+      <option value="Other">Altul</option>
+    </select>
+  </div>
+</div>
+
+<div *ngIf="expiryWarning" class="small" style="color:var(--accent); margin-top:8px;">{{expiryWarning}}</div>
+
+<div style="margin-top:12px;">
+  <label>Încarcă poză (după salvare)</label><br/>
+  <input type="file" (change)="onFileChange($event)" />
+</div>
+
+<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+  <button class="button" (click)="save()">Salvează</button>
+  <button (click)="cancel()">Anulează</button>
+</div>

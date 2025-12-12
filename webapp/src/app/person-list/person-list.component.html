@@ -1,0 +1,48 @@
+<div class="card">
+  <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+    <input placeholder="Caută nume, CNP, seria" [(ngModel)]="searchText" (input)="applyFilter()" style="flex:1; padding:8px; border-radius:4px; border:1px solid #ddd;">
+    <button class="button" (click)="openCreate()">Adaugă</button>
+  </div>
+
+  <div class="grid">
+    <div style="flex:1 1 60%;">
+      <div *ngFor="let p of filtered" (click)="select(p)" [style.borderLeft]="selected?.id===p.id ? '4px solid var(--primary)' : '4px solid transparent'" style="padding:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;">
+        <div>
+          <div style="font-weight:600;">{{p.firstName}} {{p.lastName}}</div>
+          <div class="small">{{p.nationalId}} • {{p.birthDate}}</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button title="Editează" (click)="openEdit(p); $event.stopPropagation()">✏️</button>
+          <button title="Șterge" (click)="delete(p); $event.stopPropagation()">🗑️</button>
+          <button title="Copiază" (click)="copyToClipboard(p); $event.stopPropagation()">📋</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:0 0 340px;">
+      <div *ngIf="selected" class="card">
+        <h3 style="margin-top:0;">Detalii</h3>
+        <img *ngIf="selected.photoUrl" [src]="selected.photoUrl" alt="poză" style="width:100%; max-height:180px; object-fit:contain; margin-bottom:8px;">
+        <p><strong>Nume:</strong> {{selected.firstName}} {{selected.lastName}}</p>
+        <p><strong>ID:</strong> {{selected.nationalId}}</p>
+        <p><strong>Data nașterii:</strong> {{selected.birthDate}}</p>
+        <p><strong>Emis:</strong> {{selected.issueDate}}</p>
+        <p><strong>Expiră:</strong> {{selected.expiryDate}}
+          <span *ngIf="isExpired(selected)" class="badge expired">Expirat</span>
+          <span *ngIf="!isExpired(selected) && isExpiringSoon(selected)" class="badge warning">Expiră curând</span>
+        </p>
+        <p><strong>Adresă:</strong> {{selected.address}}</p>
+      </div>
+      <div *ngIf="!selected" class="card">
+        <p>Selectează o persoană pentru detalii</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- modal form -->
+<div *ngIf="showForm" class="modal-backdrop">
+  <div class="modal">
+    <app-person-form [person]="editing" (close)="onFormClose($event)"></app-person-form>
+  </div>
+</div>
